@@ -51,14 +51,21 @@ jobs:
       - name: Align Kotlin with Compose Compiler
         working-directory: ${{ env.APP_DIR }}/android
         run: |
-          echo 'android.kotlinVersion=1.9.25' >> gradle.properties
-          echo 'kotlinVersion=1.9.25' >> gradle.properties
+          set -euo pipefail
+          sed -i '/^android\.kotlinVersion=/d; /^kotlinVersion=/d' gradle.properties
+          printf '\nandroid.kotlinVersion=1.9.25\nkotlinVersion=1.9.25\n' >> gradle.properties
+          # React Native's generated root buildscript may otherwise load its default Kotlin plugin.
+          grep -n 'kotlin-gradle-plugin' build.gradle
+          sed -i -E 's@classpath\(["\x27]org.jetbrains.kotlin:kotlin-gradle-plugin(:[^"\x27]+)?["\x27]\)@classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.25")@g' build.gradle
+          grep -F 'org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.25' build.gradle
+          ./gradlew buildEnvironment --no-daemon | grep -E 'kotlin-gradle-plugin|kotlin-compiler' || true
 
       - name: Build Debug APK
         working-directory: ${{ env.APP_DIR }}/android
-        run: ./gradlew assembleDebug --no-daemon -PkotlinVersion=1.9.25
+        run: ./gradlew assembleDebug --no-daemon --stacktrace -PkotlinVersion=1.9.25
 
       - uses: actions/upload-artifact@v4
         with:
           name: nuvia-debug-apk
+          if-no-files-found: error
           path: ${{ env.APP_DIR }}/android/app/build/outputs/apk/debug/app-debug.apk
