@@ -48,9 +48,15 @@ jobs:
         working-directory: ${{ env.APP_DIR }}
         run: npx expo prebuild --platform android --non-interactive
 
+      - name: Align Kotlin with Compose Compiler
+        working-directory: ${{ env.APP_DIR }}/android
+        run: |
+          echo 'android.kotlinVersion=1.9.25' >> gradle.properties
+          echo 'kotlinVersion=1.9.25' >> gradle.properties
+
       - name: Build Debug APK
         working-directory: ${{ env.APP_DIR }}/android
-        run: ./gradlew assembleDebug --no-daemon
+        run: ./gradlew assembleDebug --no-daemon -PkotlinVersion=1.9.25
 
       - uses: actions/upload-artifact@v4
         with:
